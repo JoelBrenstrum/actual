@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
@@ -40,17 +46,16 @@ function TransactionListWithPreviews() {
   const filterConditions = location?.state?.filterConditions || [];
   const isFiltered = filterConditions.length > 0;
 
-  const makeRootTransactionsQuery = useCallback(
-    () => queries.transactions().options({ splits: 'all' }).select('*'),
-    [],
-  );
-
   const [currentQuery, setCurrentQuery] = useState<Query | undefined>(() =>
     isFiltered ? undefined : makeRootTransactionsQuery(),
   );
   const [transactionsQuery, setTransactionsQuery] = useState<Query | undefined>(
     currentQuery,
   );
+
+  // Holds a search typed before the drill-down filters have resolved, so it
+  // can be applied once the filtered query is installed
+  const pendingSearchRef = useRef<((query: Query) => Query) | null>(null);
 
   useEffect(() => {
     let isStale = false;
@@ -64,7 +69,8 @@ function TransactionListWithPreviews() {
       const query = rootQuery.filter({ $and: queryFilters });
       if (!isStale) {
         setCurrentQuery(query);
-        setTransactionsQuery(query);
+        const pendingSearch = pendingSearchRef.current;
+        setTransactionsQuery(pendingSearch ? pendingSearch(query) : query);
       }
     };
 
@@ -76,7 +82,7 @@ function TransactionListWithPreviews() {
     return () => {
       isStale = true;
     };
-  }, [location.state, makeRootTransactionsQuery]);
+  }, [location.state]);
 
   const {
     transactions,
@@ -94,9 +100,14 @@ function TransactionListWithPreviews() {
   const navigate = useNavigate();
 
   const { isSearching, search: onSearch } = useTransactionsSearch({
-    updateQuery: updateFn =>
-      setTransactionsQuery(query => (query ? updateFn(query) : query)),
-    resetQuery: () => setTransactionsQuery(currentQuery),
+    updateQuery: updateFn => {
+      pendingSearchRef.current = updateFn;
+      setTransactionsQuery(query => (query ? updateFn(query) : query));
+    },
+    resetQuery: () => {
+      pendingSearchRef.current = null;
+      setTransactionsQuery(currentQuery);
+    },
     dateFormat,
   });
 
@@ -183,4 +194,8 @@ function TransactionListWithPreviews() {
       filtered={isFiltered}
     />
   );
+}
+
+function makeRootTransactionsQuery() {
+  return queries.transactions().options({ splits: 'all' }).select('*');
 }
