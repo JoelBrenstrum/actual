@@ -10,6 +10,7 @@ import type {
   NewRuleEntity,
   NewUserEntity,
   NoteEntity,
+  RuleConditionEntity,
   RuleEntity,
   ScheduleEntity,
   SyncServerEnableBankingAccount,
@@ -535,6 +536,12 @@ export type Modal =
       options: {
         month: string;
         onSubmit: (amount: number) => void;
+      };
+    }
+  | {
+      name: 'applied-filters';
+      options: {
+        conditions: RuleConditionEntity[];
       };
     }
   | {

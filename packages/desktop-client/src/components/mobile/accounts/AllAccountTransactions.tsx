@@ -191,7 +191,7 @@ function TransactionListWithPreviews() {
       onSearch={onSearch}
       onOpenTransaction={onOpenTransaction}
       showMakeTransfer
-      filtered={isFiltered}
+      filterConditions={filterConditions}
     />
   );
 }

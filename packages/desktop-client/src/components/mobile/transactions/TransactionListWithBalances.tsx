@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { Button } from '@actual-app/components/button';
 import { SvgFilter } from '@actual-app/components/icons/v1';
 import { Label } from '@actual-app/components/label';
 import { styles } from '@actual-app/components/styles';
@@ -9,7 +10,10 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
-import type { TransactionEntity } from '@actual-app/core/types/models';
+import type {
+  RuleConditionEntity,
+  TransactionEntity,
+} from '@actual-app/core/types/models';
 
 import { Search } from '#components/common/Search';
 import { PullToRefresh } from '#components/mobile/PullToRefresh';
@@ -17,6 +21,8 @@ import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
 import { DisplayPayeeProvider } from '#hooks/useDisplayPayee';
 import { SelectedProvider, useSelected } from '#hooks/useSelected';
 import { useSheetValue } from '#hooks/useSheetValue';
+import { pushModal } from '#modals/modalsSlice';
+import { useDispatch } from '#redux';
 import type { Binding, SheetFields, SheetNames } from '#spreadsheet';
 
 import { TransactionList } from './TransactionList';
@@ -88,7 +94,7 @@ type TransactionListWithBalancesProps = {
   showMakeTransfer?: boolean;
   isReconciling?: boolean;
   onToggleTransactionCleared?: (transaction: TransactionEntity) => void;
-  filtered?: boolean;
+  filterConditions?: RuleConditionEntity[];
 };
 
 export function TransactionListWithBalances({
@@ -108,7 +114,7 @@ export function TransactionListWithBalances({
   showMakeTransfer = false,
   isReconciling = false,
   onToggleTransactionCleared,
-  filtered = false,
+  filterConditions = [],
 }: TransactionListWithBalancesProps) {
   const selectedInst = useSelected('transactions', [...transactions], []);
 
@@ -145,7 +151,9 @@ export function TransactionListWithBalances({
                     justifyContent: 'center',
                   }}
                 >
-                  {filtered && <AppliedFiltersChip />}
+                  {filterConditions.length > 0 && (
+                    <AppliedFiltersChip conditions={filterConditions} />
+                  )}
                 </View>
               </>
             )}
@@ -182,9 +190,23 @@ export function TransactionListWithBalances({
   );
 }
 
-function AppliedFiltersChip() {
+type AppliedFiltersChipProps = {
+  conditions: RuleConditionEntity[];
+};
+
+function AppliedFiltersChip({ conditions }: AppliedFiltersChipProps) {
+  const dispatch = useDispatch();
+
   return (
-    <View
+    <Button
+      variant="bare"
+      onPress={() =>
+        dispatch(
+          pushModal({
+            modal: { name: 'applied-filters', options: { conditions } },
+          }),
+        )
+      }
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -199,7 +221,7 @@ function AppliedFiltersChip() {
       <Text style={{ fontSize: 12, fontWeight: 500 }}>
         <Trans>Filters applied</Trans>
       </Text>
-    </View>
+    </Button>
   );
 }
 
